@@ -101,4 +101,5 @@
     <string name="helper_open">Open</string>
     <string name="helper_blocked">If blocked</string>
     <string name="call_report">Last WhatsApp call</string>
+    <string name="contacts">Contacts</string>
 </resources>

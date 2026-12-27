@@ -18,6 +18,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.ContactsContract;
 import android.provider.MediaStore;
 import android.provider.Settings;
 import android.text.TextUtils;
@@ -37,7 +38,6 @@ import java.util.List;
 
 /** The home screen: calls, videos, settings. Swipe between pages or use the tabs; swipe up for all apps. */
 public class HomeActivity extends BaseActivity {
-    private static final int SLATE = 0xFF43536A;
     private static final int CALLS = 0, VIDEOS = 1, SETTINGS = 2;
     private int page = CALLS;
     private String shownLanguage;
@@ -227,19 +227,35 @@ public class HomeActivity extends BaseActivity {
         l.setPadding(ui.dp(9), ui.dp(4), ui.dp(9), ui.dp(8));
         LinearLayout r1 = ui.row(), r2 = ui.row();
         r1.addView(square(ui.icon(R.drawable.ic_phone), getString(R.string.phone), Ui.BLUE, people(PeopleActivity.PHONE)), half());
-        ImageView wa = ui.icon(R.drawable.ic_chat);
-        String pkg = Calls.whatsappPackage(this);
-        try {
-            if (pkg != null) wa.setImageDrawable(getPackageManager().getApplicationIcon(pkg));
-        } catch (PackageManager.NameNotFoundException ignored) {
-            // Keeps the plain icon.
-        }
-        r1.addView(square(wa, getString(R.string.whatsapp), Ui.GREEN, people(PeopleActivity.WHATSAPP)), half());
-        r2.addView(slot(0, Ui.AMBER), half());
-        r2.addView(slot(1, SLATE), half());
+        r1.addView(square(chatIcon(Calls.whatsappPackage(this)), getString(R.string.whatsapp), Ui.GREEN, people(PeopleActivity.WHATSAPP)), half());
+        r2.addView(slot(0, Ui.PURPLE), half());
+        r2.addView(slot(1, Ui.AMBER), half());
         l.addView(r1, Ui.lp(Ui.MATCH, 0, 1));
         l.addView(r2, Ui.lp(Ui.MATCH, 0, 1));
         return l;
+    }
+
+    /** The app's own icon if it is installed. */
+    private ImageView chatIcon(String pkg) {
+        ImageView i = ui.icon(R.drawable.ic_chat);
+        try {
+            if (pkg != null) i.setImageDrawable(getPackageManager().getApplicationIcon(pkg));
+        } catch (PackageManager.NameNotFoundException ignored) {
+            // Keeps the plain icon.
+        }
+        return i;
+    }
+
+    /** Photos of the people on Messenger, or the app itself while nobody has a Messenger name saved. */
+    private Runnable messenger() {
+        for (Store.Person p : store.people()) if (!p.messenger.isEmpty()) return people(PeopleActivity.MESSENGER);
+        return new Runnable() {
+            @Override public void run() {
+                Intent i = getPackageManager().getLaunchIntentForPackage(Calls.MESSENGER);
+                if (i == null) toast(getString(R.string.not_installed, getString(R.string.messenger)));
+                else Calls.start(HomeActivity.this, i);
+            }
+        };
     }
 
     private Runnable people(final int channel) {
@@ -260,14 +276,24 @@ public class HomeActivity extends BaseActivity {
                 ImageView i = new ImageView(this);
                 i.setImageDrawable(pm.getActivityIcon(app));
                 String name = String.valueOf(pm.getActivityInfo(app, 0).loadLabel(pm));
-                return square(i, name, color, app.getPackageName().equals(Calls.MESSENGER) ? people(PeopleActivity.MESSENGER) : opener(AppsActivity.open(app)));
+                return square(i, name, color, opener(AppsActivity.open(app)));
             } catch (PackageManager.NameNotFoundException e) {
-                what = n == 0 ? "camera" : "settings";  // the app was removed
+                what = Store.usual(n);  // the app was removed
             }
         }
-        return what.equals("camera")
-                ? square(ui.icon(R.drawable.ic_camera), getString(R.string.camera), color, opener(new Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)))
-                : square(ui.icon(R.drawable.ic_gear), getString(R.string.phone_settings), color, opener(new Intent(Settings.ACTION_SETTINGS)));
+        switch (what) {
+            case "messenger":
+                return square(chatIcon(Calls.MESSENGER), getString(R.string.messenger), color, messenger());
+            case "contacts":
+                return square(ui.icon(R.drawable.ic_contacts), getString(R.string.contacts), color,
+                        opener(new Intent(Intent.ACTION_VIEW, ContactsContract.Contacts.CONTENT_URI)));
+            case "camera":
+                return square(ui.icon(R.drawable.ic_camera), getString(R.string.camera), color,
+                        opener(new Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)));
+            default:
+                return square(ui.icon(R.drawable.ic_gear), getString(R.string.phone_settings), color,
+                        opener(new Intent(Settings.ACTION_SETTINGS)));
+        }
     }
 
     private Runnable opener(final Intent i) {
@@ -302,7 +328,7 @@ public class HomeActivity extends BaseActivity {
     private View videoPage() {
         ScrollView s = new ScrollView(this);
         LinearLayout l = ui.column();
-        l.setPadding(ui.dp(14), ui.dp(4), ui.dp(14), ui.dp(16));
+        l.setPadding(ui.dp(9), ui.dp(2), ui.dp(9), ui.dp(10));
         s.addView(l);
         List<Store.Video> videos = store.videos();
         if (videos.isEmpty()) {
@@ -311,38 +337,48 @@ public class HomeActivity extends BaseActivity {
             t.setPadding(ui.dp(16), ui.dp(80), ui.dp(16), 0);
             l.addView(t);
         }
-        for (final Store.Video v : videos) {
-            LinearLayout c = ui.column();
-            c.setBackground(ui.button(Ui.WHITE, 24));
-            c.setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(14));
-            FrameLayout pic = new Ui.WideFrame(this);
-            pic.setBackground(ui.box(Ui.INK, 18));
-            pic.setClipToOutline(true);
-            if (store.picture(v.id).exists()) {
-                ImageView i = new ImageView(this);
-                i.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                pic.addView(i, new FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH));
-                ui.load(store.picture(v.id), i);
-            }
-            ImageView play = ui.icon(R.drawable.ic_play);
-            play.setBackground(ui.box(0xD9C22A20, 36));
-            play.setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12));
-            pic.addView(play, new FrameLayout.LayoutParams(ui.dp(72), ui.dp(72), Gravity.CENTER));
-            c.addView(pic, Ui.lp(Ui.MATCH, Ui.WRAP, 0));
-            TextView t = ui.text(v.title, 24, Ui.INK, true);
-            t.setMaxLines(2);
-            t.setEllipsize(TextUtils.TruncateAt.END);
-            t.setPadding(ui.dp(8), ui.dp(10), ui.dp(8), 0);
-            c.addView(t);
-            Ui.tap(c, new Runnable() {
-                @Override public void run() {
-                    if (Links.youtube(v.url).kind == Links.OTHER) Calls.youtube(HomeActivity.this, Links.cleanUrl(v.url));
-                    else startActivity(new Intent(HomeActivity.this, PlayerActivity.class).putExtra("id", v.id));
-                }
-            });
-            l.addView(c, ui.lpm(Ui.MATCH, Ui.WRAP, 0, 0, 7, 0, 7));
+        // Two across, three down: six fill the page, and any more are reached by scrolling.
+        int page = body.getHeight() > 0 ? body.getHeight() : getResources().getDisplayMetrics().heightPixels * 65 / 100;
+        int height = Math.max(ui.dp(150), (page - ui.dp(12)) / 3 - ui.dp(10));
+        for (int i = 0; i < videos.size(); i += 2) {
+            LinearLayout r = ui.row();
+            r.addView(video(videos.get(i)), ui.lpm(0, Ui.MATCH, 1, 5, 5, 5, 5));
+            r.addView(i + 1 < videos.size() ? video(videos.get(i + 1)) : new View(this), ui.lpm(0, Ui.MATCH, 1, 5, 5, 5, 5));
+            l.addView(r, Ui.lp(Ui.MATCH, height + ui.dp(10), 0));
         }
         return s;
+    }
+
+    private View video(final Store.Video v) {
+        LinearLayout c = ui.column();
+        c.setBackground(ui.button(Ui.WHITE, 20));
+        c.setPadding(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(8));
+        FrameLayout pic = new FrameLayout(this);
+        pic.setBackground(ui.box(Ui.INK, 15));
+        pic.setClipToOutline(true);
+        if (store.picture(v.id).exists()) {
+            ImageView i = new ImageView(this);
+            i.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            pic.addView(i, new FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH));
+            ui.load(store.picture(v.id), i);
+        }
+        ImageView play = ui.icon(R.drawable.ic_play);
+        play.setBackground(ui.box(0xD9C22A20, 24));
+        play.setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(8));
+        pic.addView(play, new FrameLayout.LayoutParams(ui.dp(48), ui.dp(48), Gravity.CENTER));
+        c.addView(pic, Ui.lp(Ui.MATCH, 0, 1));
+        TextView t = ui.text(v.title, 18, Ui.INK, true);
+        t.setMaxLines(2);
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        t.setPadding(ui.dp(4), ui.dp(6), ui.dp(4), 0);
+        c.addView(t, Ui.lp(Ui.MATCH, Ui.WRAP, 0));
+        Ui.tap(c, new Runnable() {
+            @Override public void run() {
+                if (Links.youtube(v.url).kind == Links.OTHER) Calls.youtube(HomeActivity.this, Links.cleanUrl(v.url));
+                else startActivity(new Intent(HomeActivity.this, PlayerActivity.class).putExtra("id", v.id));
+            }
+        });
+        return c;
     }
 
     // ---- Page 3: settings

@@ -101,4 +101,5 @@
     <string name="helper_open">খুলুন</string>
     <string name="helper_blocked">আটকে গেলে</string>
     <string name="call_report">সর্বশেষ WhatsApp কল</string>
+    <string name="contacts">কন্টাক্ট</string>
 </resources>

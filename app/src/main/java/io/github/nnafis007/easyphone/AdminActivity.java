@@ -23,6 +23,8 @@ import java.util.List;
 /** PIN-protected area for whoever looks after the phone. */
 public class AdminActivity extends BaseActivity {
     private static final int PICK_APP = 10;
+    /** In the order of Store.BUILT_IN. */
+    private static final int[] BUILT_IN_NAMES = {R.string.messenger, R.string.contacts, R.string.camera, R.string.phone_settings};
     private LinearLayout list;
 
     @Override protected void onCreate(Bundle state) {
@@ -221,21 +223,26 @@ public class AdminActivity extends BaseActivity {
             try {
                 return String.valueOf(getPackageManager().getActivityInfo(app, 0).loadLabel(getPackageManager()));
             } catch (PackageManager.NameNotFoundException e) {
-                what = n == 0 ? "camera" : "settings";  // the app was removed
+                what = Store.usual(n);  // the app was removed
             }
         }
-        return getString(what.equals("camera") ? R.string.camera : R.string.phone_settings);
+        for (int i = 0; i < Store.BUILT_IN.length; i++) if (Store.BUILT_IN[i].equals(what)) return getString(BUILT_IN_NAMES[i]);
+        return what;
     }
 
     private void chooseSlot(final int n) {
+        final int other = BUILT_IN_NAMES.length;
+        String[] names = new String[other + 1];
+        for (int i = 0; i < other; i++) names[i] = getString(BUILT_IN_NAMES[i]);
+        names[other] = getString(R.string.other_app);
         new AlertDialog.Builder(this).setTitle(n == 0 ? R.string.square_left : R.string.square_right)
-                .setItems(new String[]{getString(R.string.camera), getString(R.string.phone_settings), getString(R.string.other_app)},
+                .setItems(names,
                         new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int i) {
-                        if (i == 2) {
+                        if (i == other) {
                             startActivityForResult(new Intent(AdminActivity.this, AppsActivity.class).putExtra("pick", true), PICK_APP + n);
                         } else {
-                            store.setSlot(n, i == 0 ? "camera" : "settings");
+                            store.setSlot(n, Store.BUILT_IN[i]);
                             build();
                         }
                     }

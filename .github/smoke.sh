@@ -14,7 +14,7 @@ load() {
   home
 }
 python3 .github/seed.py
-curl -sfL -o thumb.jpg https://i.ytimg.com/vi/aqz-KE-bpKQ/hqdefault.jpg || true
+while read -r id v; do curl -sfL -o "pic_$id.jpg" "https://i.ytimg.com/vi/$v/hqdefault.jpg" || rm -f "pic_$id.jpg"; done < films.txt
 adb root; sleep 3; adb wait-for-device
 adb install -r apk/*.apk
 adb shell pm grant $PKG android.permission.CALL_PHONE
@@ -29,7 +29,7 @@ for try in 1 2 3 4 5 6; do
 done
 home
 adb shell mkdir -p $DATA/shared_prefs $DATA/files
-if [ -s thumb.jpg ]; then adb push thumb.jpg $DATA/files/pic_101.jpg; fi
+for f in pic_*.jpg; do [ -s "$f" ] && adb push "$f" $DATA/files/; done
 
 load en
 shot 01-call
@@ -66,7 +66,8 @@ home; tap WhatsApp; sleep 2; tap Karim; sleep 2; adb logcat -c; tap Call 4; slee
 if adb logcat -d -s FAKECHAT | grep -qE 'CALL|WRONG'; then exit 1; fi
 home; adb shell input swipe 540 1500 540 500 200; shot 14-app-drawer
 adb shell input swipe 540 700 540 1700 200; sleep 2
-tap Camera;           shot 15-camera 6
+tap Contacts;         shot 15-contacts 6
+home; tap Messenger;  shot 18-messenger-people
 home
 adb shell input swipe 900 1200 150 1200 150
 shot 04-videos
