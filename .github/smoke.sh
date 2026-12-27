@@ -16,7 +16,8 @@ load() {
 python3 .github/seed.py
 while read -r id v; do curl -sfL -o "pic_$id.jpg" "https://i.ytimg.com/vi/$v/hqdefault.jpg" || rm -f "pic_$id.jpg"; done < films.txt
 adb root; sleep 3; adb wait-for-device
-adb install -r apk/*.apk
+adb install given/EasyPhone-1.0.apk
+adb install -r apk/*.apk && echo "UPDATE OVER 1.0 OK"
 adb shell pm grant $PKG android.permission.CALL_PHONE
 adb shell pm grant $PKG android.permission.READ_CONTACTS
 adb shell appops set $PKG WRITE_SETTINGS allow
