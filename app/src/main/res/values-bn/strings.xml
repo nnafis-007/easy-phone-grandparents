@@ -63,7 +63,6 @@
     <string name="lang_auto">ফোনের মতো</string>
     <string name="help_person">সাহায্য বোতামে কল যাবে</string>
     <string name="nobody">কেউ না</string>
-    <string name="all_apps">অন্য অ্যাপ খুলুন</string>
     <string name="android_settings">অ্যান্ড্রয়েড সেটিংস</string>
     <string name="name">নাম</string>
     <string name="phone_number">ফোন নম্বর</string>
@@ -75,8 +74,6 @@
     <string name="from_contacts">কন্টাক্ট থেকে নিন</string>
     <string name="need_name">নাম লিখুন</string>
     <string name="need_way">কল করার অন্তত একটি উপায় দিন</string>
-    <string name="wa_missing_t">WhatsApp কন্টাক্ট পাওয়া যায়নি</string>
-    <string name="wa_missing">নম্বরটি ফোনের কন্টাক্টে সেভ করুন, তারপর WhatsApp খুলে নতুন চ্যাট শুরু করুন যাতে তালিকা আপডেট হয়। তার আগে পর্যন্ত কলের বদলে চ্যাট খুলবে।</string>
     <string name="ms_bad">Messenger লিংকটি চেনা যায়নি</string>
     <string name="link">ইউটিউব লিংক</string>
     <string name="title">শিরোনাম</string>
@@ -89,4 +86,19 @@
     <string name="big_screen">বড় পর্দা</string>
     <string name="video_blocked">ভিডিওটি এখানে চলবে না</string>
     <string name="open_youtube">ইউটিউবে খুলুন</string>
+    <string name="camera">ক্যামেরা</string>
+    <string name="phone_settings">ফোন সেটিংস</string>
+    <string name="apps">সব অ্যাপ</string>
+    <string name="choose_app">একটি অ্যাপ বাছুন</string>
+    <string name="squares">কল পাতার নিচের ঘর</string>
+    <string name="square_left">বাম ঘর</string>
+    <string name="square_right">ডান ঘর</string>
+    <string name="other_app">অন্য অ্যাপ…</string>
+    <string name="set_helper">এক চাপে WhatsApp কল</string>
+    <string name="helper_name">সহজ ফোন: WhatsApp কল</string>
+    <string name="helper_description">সহজ ফোনে কল বা ভিডিও কলে চাপ দিলে WhatsApp-এর কল বোতামটি চেপে দেয়। এটি শুধু WhatsApp-এ, শুধু ওই চাপের পর কয়েক সেকেন্ড কাজ করে, এবং কোথাও কিছু পাঠায় না।</string>
+    <string name="helper_steps">WhatsApp এখন আর অন্য অ্যাপকে কল শুরু করতে দেয় না। এটি চালু থাকলে সহজ ফোন চ্যাট খুলে কল বোতামটি চেপে দেয়। এটি শুধু WhatsApp-এ, আর শুধু কল বা ভিডিও কলে চাপ দেওয়ার পরেই কাজ করে।\n\n১. খুলুন-এ চাপ দিন, সহজ ফোন: WhatsApp কল খুঁজে চালু করুন (ডাউনলোড বা ইনস্টল করা অ্যাপের ভেতরে থাকতে পারে)।\n\n২. অ্যান্ড্রয়েড যদি বলে সেটিংটি সীমাবদ্ধ (restricted), এখানে ফিরে আটকে গেলে-তে চাপ দিন। তারপর উপরের তিন ডট থেকে Allow restricted settings বেছে আবার ১ নম্বর ধাপ করুন।</string>
+    <string name="helper_open">খুলুন</string>
+    <string name="helper_blocked">আটকে গেলে</string>
+    <string name="call_report">সর্বশেষ WhatsApp কল</string>
 </resources>

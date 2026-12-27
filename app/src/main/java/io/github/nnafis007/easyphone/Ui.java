@@ -102,10 +102,10 @@ final class Ui {
         });
     }
 
-    /** Shrinks one line of text until it fits, for phones set to very large fonts. */
-    void fit(TextView t, int widthPx) {
+    /** Shrinks text until its longest word fits, for phones set to very large fonts. */
+    void fit(TextView t, String longest, int widthPx) {
         float size = t.getTextSize();
-        while (size > dp(14) && t.getPaint().measureText(t.getText().toString()) > widthPx) {
+        while (size > dp(14) && t.getPaint().measureText(longest) > widthPx) {
             size -= 2;
             t.setTextSize(TypedValue.COMPLEX_UNIT_PX, size);
         }

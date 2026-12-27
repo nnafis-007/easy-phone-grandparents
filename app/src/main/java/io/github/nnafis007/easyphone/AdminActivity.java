@@ -2,6 +2,7 @@ package io.github.nnafis007.easyphone;
 
 import android.Manifest;
 import android.app.AlertDialog;
+import android.content.ComponentName;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -21,6 +22,7 @@ import java.util.List;
 
 /** PIN-protected area for whoever looks after the phone. */
 public class AdminActivity extends BaseActivity {
+    private static final int PICK_APP = 10;
     private LinearLayout list;
 
     @Override protected void onCreate(Bundle state) {
@@ -61,6 +63,18 @@ public class AdminActivity extends BaseActivity {
             }
         });
 
+        item(getString(R.string.set_helper), status(CallHelper.enabled(this)), new Runnable() {
+            @Override public void run() { explainHelper(); }
+        });
+
+        head(R.string.squares);
+        for (int n = 0; n < 2; n++) {
+            final int slot = n;
+            item(getString(n == 0 ? R.string.square_left : R.string.square_right), slotName(n), new Runnable() {
+                @Override public void run() { chooseSlot(slot); }
+            });
+        }
+
         head(R.string.people);
         List<Store.Person> people = store.people();
         for (int i = 0; i < people.size(); i++) {
@@ -68,7 +82,7 @@ public class AdminActivity extends BaseActivity {
             List<String> ways = new ArrayList<>();
             if (!p.phone.isEmpty()) ways.add(getString(R.string.phone));
             if (!p.whatsapp.isEmpty()) ways.add(getString(R.string.whatsapp));
-            if (!p.messenger.isEmpty()) ways.add(getString(R.string.messenger));
+            if (!p.messenger.isEmpty() && store.messengerShown()) ways.add(getString(R.string.messenger));
             entry(p.id, p.name, TextUtils.join(", ", ways), i > 0, EditPersonActivity.class, new Runnable() {
                 @Override public void run() { store.movePersonUp(p.id); build(); }
             });
@@ -99,8 +113,12 @@ public class AdminActivity extends BaseActivity {
                 Pin.choose(AdminActivity.this, new Runnable() { @Override public void run() {} });
             }
         });
-        item(getString(R.string.all_apps), "", new Runnable() {
-            @Override public void run() { startActivity(new Intent(AdminActivity.this, AppsActivity.class)); }
+        final String report = store.callReport();
+        if (!report.isEmpty()) item(getString(R.string.call_report), report.split("\n")[0], new Runnable() {
+            @Override public void run() {
+                new AlertDialog.Builder(AdminActivity.this).setTitle(R.string.call_report).setMessage(report)
+                        .setPositiveButton(R.string.ok, null).show();
+            }
         });
         item(getString(R.string.android_settings), "", new Runnable() {
             @Override public void run() { Calls.start(AdminActivity.this, new Intent(Settings.ACTION_SETTINGS)); }
@@ -123,7 +141,7 @@ public class AdminActivity extends BaseActivity {
         for (int i = 0; i < names.length; i++) {
             // Refused for good: Android no longer shows the question, so open the app's own settings page.
             if (results[i] != PackageManager.PERMISSION_GRANTED && !shouldShowRequestPermissionRationale(names[i])) {
-                Calls.start(this, new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+                appInfo();
                 return;
             }
         }
@@ -177,6 +195,56 @@ public class AdminActivity extends BaseActivity {
             @Override public void run() { startActivity(new Intent(AdminActivity.this, editor)); }
         });
         list.addView(b, ui.lpm(Ui.MATCH, Ui.WRAP, 0, 0, 6, 0, 3));
+    }
+
+    private void explainHelper() {
+        new AlertDialog.Builder(this).setTitle(R.string.set_helper).setMessage(R.string.helper_steps)
+                .setPositiveButton(R.string.helper_open, new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) {
+                        Calls.start(AdminActivity.this, new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+                    }
+                })
+                .setNeutralButton(R.string.helper_blocked, new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) { appInfo(); }
+                })
+                .setNegativeButton(R.string.cancel, null).show();
+    }
+
+    private void appInfo() {
+        Calls.start(this, new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+    }
+
+    private String slotName(int n) {
+        String what = store.slot(n);
+        ComponentName app = ComponentName.unflattenFromString(what);
+        if (app != null) {
+            try {
+                return String.valueOf(getPackageManager().getActivityInfo(app, 0).loadLabel(getPackageManager()));
+            } catch (PackageManager.NameNotFoundException e) {
+                what = n == 0 ? "camera" : "settings";  // the app was removed
+            }
+        }
+        return getString(what.equals("camera") ? R.string.camera : R.string.phone_settings);
+    }
+
+    private void chooseSlot(final int n) {
+        new AlertDialog.Builder(this).setTitle(n == 0 ? R.string.square_left : R.string.square_right)
+                .setItems(new String[]{getString(R.string.camera), getString(R.string.phone_settings), getString(R.string.other_app)},
+                        new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int i) {
+                        if (i == 2) {
+                            startActivityForResult(new Intent(AdminActivity.this, AppsActivity.class).putExtra("pick", true), PICK_APP + n);
+                        } else {
+                            store.setSlot(n, i == 0 ? "camera" : "settings");
+                            build();
+                        }
+                    }
+                }).show();
+    }
+
+    @Override protected void onActivityResult(int code, int result, Intent data) {
+        super.onActivityResult(code, result, data);
+        if (code >= PICK_APP && result == RESULT_OK && data != null) store.setSlot(code - PICK_APP, data.getStringExtra("app"));
     }
 
     private void chooseHelper() {

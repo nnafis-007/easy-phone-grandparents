@@ -1,7 +1,5 @@
 package io.github.nnafis007.easyphone;
 
-import android.app.AlertDialog;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
@@ -42,6 +40,8 @@ public class EditPersonActivity extends EditActivity {
             @Override public void run() { whatsapp.setText(phone.getText()); }
         });
         messenger = field(R.string.ms_user, person.messenger, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        // Only asked for while Messenger is on the call page; what was entered before is kept.
+        if (!store.messengerShown()) form.removeViews(form.getChildCount() - 2, 2);
         button(R.string.save, Ui.GREEN, new Runnable() { @Override public void run() { save(); } });
         if (!isNew) deleteButton(person.name, new Runnable() {
             @Override public void run() { store.deletePerson(person.id); }
@@ -59,15 +59,7 @@ public class EditPersonActivity extends EditActivity {
         person.messenger = ms;
         store.save(person);
         keepPicture(person.id);
-        if (!person.whatsapp.isEmpty() && Calls.installed(this, Calls.WHATSAPP) && !Calls.whatsappReady(this, person.whatsapp)) {
-            new AlertDialog.Builder(this).setTitle(R.string.wa_missing_t).setMessage(R.string.wa_missing)
-                    .setPositiveButton(R.string.ok, null)
-                    .setOnDismissListener(new DialogInterface.OnDismissListener() {
-                        @Override public void onDismiss(DialogInterface d) { finish(); }
-                    }).show();
-        } else {
-            finish();
-        }
+        finish();
     }
 
     @Override protected void onActivityResult(int code, int result, Intent data) {

@@ -1,11 +1,11 @@
 package io.github.nnafis007.easyphone;
 
 import android.app.NotificationManager;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Rect;
-import android.graphics.drawable.Drawable;
 import android.hardware.camera2.CameraAccessException;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraManager;
@@ -18,6 +18,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.MediaStore;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.view.Gravity;
@@ -34,8 +35,9 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The home screen: calls, videos, settings. Swipe between pages or use the tabs. */
+/** The home screen: calls, videos, settings. Swipe between pages or use the tabs; swipe up for all apps. */
 public class HomeActivity extends BaseActivity {
+    private static final int SLATE = 0xFF43536A;
     private static final int CALLS = 0, VIDEOS = 1, SETTINGS = 2;
     private int page = CALLS;
     private String shownLanguage;
@@ -44,7 +46,8 @@ public class HomeActivity extends BaseActivity {
     private final List<View> sliders = new ArrayList<>();
 
     private float downX, downY;
-    private boolean canSwipe, swiped;
+    private boolean canSwipe, canOpenApps, swiped;
+    private View bar;
 
     private CameraManager cameras;
     private String torchCamera;
@@ -95,6 +98,7 @@ public class HomeActivity extends BaseActivity {
         root.addView(body, Ui.lp(Ui.MATCH, 0, 1));
 
         LinearLayout bar = ui.row();
+        this.bar = bar;
         bar.setBackgroundColor(Ui.WHITE);
         bar.setPadding(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(6));
         int[] names = {R.string.tab_call, R.string.tab_video, R.string.tab_settings};
@@ -172,7 +176,10 @@ public class HomeActivity extends BaseActivity {
         }
     }
 
-    /** Sideways swipes change page, unless they start on a slider. */
+    /**
+     * Sideways swipes change page, unless they start on a slider. Swiping up opens all apps: from
+     * anywhere on the call page, and from the tabs on the other two, which scroll.
+     */
     @Override public boolean dispatchTouchEvent(MotionEvent e) {
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
@@ -184,15 +191,18 @@ public class HomeActivity extends BaseActivity {
                     Rect r = new Rect();
                     if (s.getGlobalVisibleRect(r) && r.contains((int) downX, (int) downY)) canSwipe = false;
                 }
+                int[] at = new int[2];
+                bar.getLocationOnScreen(at);
+                canOpenApps = page == CALLS || downY >= at[1];
                 break;
             case MotionEvent.ACTION_MOVE:
                 float dx = e.getRawX() - downX, dy = e.getRawY() - downY;
-                if (canSwipe && !swiped && Math.abs(dx) > ui.dp(80) && Math.abs(dx) > 2 * Math.abs(dy)) {
-                    swiped = true;
-                    MotionEvent cancel = MotionEvent.obtain(e);
-                    cancel.setAction(MotionEvent.ACTION_CANCEL);
-                    super.dispatchTouchEvent(cancel);
-                    cancel.recycle();
+                if (canOpenApps && !swiped && -dy > ui.dp(80) && -dy > 2 * Math.abs(dx)) {
+                    takeOver(e);
+                    startActivity(new Intent(this, AppsActivity.class));
+                    overridePendingTransition(R.anim.drawer_in, R.anim.stay);
+                } else if (canSwipe && !swiped && Math.abs(dx) > ui.dp(80) && Math.abs(dx) > 2 * Math.abs(dy)) {
+                    takeOver(e);
                     int next = page + (dx < 0 ? 1 : -1);
                     if (next >= CALLS && next <= SETTINGS) go(next);
                 }
@@ -201,42 +211,89 @@ public class HomeActivity extends BaseActivity {
         return swiped || super.dispatchTouchEvent(e);
     }
 
+    /** From here on the finger is swiping, so whatever it first touched must not count as tapped. */
+    private void takeOver(MotionEvent e) {
+        swiped = true;
+        MotionEvent cancel = MotionEvent.obtain(e);
+        cancel.setAction(MotionEvent.ACTION_CANCEL);
+        super.dispatchTouchEvent(cancel);
+        cancel.recycle();
+    }
+
     // ---- Page 1: calls
 
     private View callPage() {
         LinearLayout l = ui.column();
-        l.setPadding(ui.dp(14), ui.dp(4), ui.dp(14), ui.dp(12));
-        l.addView(appTile(null, R.drawable.ic_phone, R.string.phone, Ui.BLUE, PeopleActivity.PHONE), tileSpace());
-        l.addView(appTile(Calls.WHATSAPP, R.drawable.ic_chat, R.string.whatsapp, Ui.GREEN, PeopleActivity.WHATSAPP), tileSpace());
-        l.addView(appTile(Calls.MESSENGER, R.drawable.ic_chat, R.string.messenger, Ui.PURPLE, PeopleActivity.MESSENGER), tileSpace());
+        l.setPadding(ui.dp(9), ui.dp(4), ui.dp(9), ui.dp(8));
+        LinearLayout r1 = ui.row(), r2 = ui.row();
+        r1.addView(square(ui.icon(R.drawable.ic_phone), getString(R.string.phone), Ui.BLUE, people(PeopleActivity.PHONE)), half());
+        ImageView wa = ui.icon(R.drawable.ic_chat);
+        String pkg = Calls.whatsappPackage(this);
+        try {
+            if (pkg != null) wa.setImageDrawable(getPackageManager().getApplicationIcon(pkg));
+        } catch (PackageManager.NameNotFoundException ignored) {
+            // Keeps the plain icon.
+        }
+        r1.addView(square(wa, getString(R.string.whatsapp), Ui.GREEN, people(PeopleActivity.WHATSAPP)), half());
+        r2.addView(slot(0, Ui.AMBER), half());
+        r2.addView(slot(1, SLATE), half());
+        l.addView(r1, Ui.lp(Ui.MATCH, 0, 1));
+        l.addView(r2, Ui.lp(Ui.MATCH, 0, 1));
         return l;
     }
 
-    private LinearLayout.LayoutParams tileSpace() { return ui.lpm(Ui.MATCH, 0, 1, 0, 7, 0, 7); }
-
-    private View appTile(String pkg, int iconRes, int name, int color, final int channel) {
-        LinearLayout t = ui.row();
-        t.setBackground(ui.button(color, 28));
-        t.setPadding(ui.dp(24), ui.dp(12), ui.dp(16), ui.dp(12));
-        ImageView i = ui.icon(iconRes);
-        if (pkg != null) {
-            try {
-                Drawable d = getPackageManager().getApplicationIcon(pkg);
-                i.setImageDrawable(d);
-            } catch (PackageManager.NameNotFoundException e) {
-                i.setAlpha(0.6f);
-            }
-        }
-        t.addView(i, ui.lpm(ui.dp(96), ui.dp(96), 0, 0, 0, 22, 0));
-        TextView n = ui.text(getString(name), 32, Ui.WHITE, true);
-        n.setMaxLines(1);
-        ui.fit(n, getResources().getDisplayMetrics().widthPixels - ui.dp(28 + 40 + 96 + 22));
-        t.addView(n, Ui.lp(0, Ui.WRAP, 1));
-        Ui.tap(t, new Runnable() {
+    private Runnable people(final int channel) {
+        return new Runnable() {
             @Override public void run() {
                 startActivity(new Intent(HomeActivity.this, PeopleActivity.class).putExtra("channel", channel));
             }
-        });
+        };
+    }
+
+    /** One of the two squares that can be changed in Family settings. */
+    private View slot(int n, int color) {
+        String what = store.slot(n);
+        final ComponentName app = ComponentName.unflattenFromString(what);
+        if (app != null) {
+            try {
+                PackageManager pm = getPackageManager();
+                ImageView i = new ImageView(this);
+                i.setImageDrawable(pm.getActivityIcon(app));
+                String name = String.valueOf(pm.getActivityInfo(app, 0).loadLabel(pm));
+                return square(i, name, color, app.getPackageName().equals(Calls.MESSENGER) ? people(PeopleActivity.MESSENGER) : opener(AppsActivity.open(app)));
+            } catch (PackageManager.NameNotFoundException e) {
+                what = n == 0 ? "camera" : "settings";  // the app was removed
+            }
+        }
+        return what.equals("camera")
+                ? square(ui.icon(R.drawable.ic_camera), getString(R.string.camera), color, opener(new Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)))
+                : square(ui.icon(R.drawable.ic_gear), getString(R.string.phone_settings), color, opener(new Intent(Settings.ACTION_SETTINGS)));
+    }
+
+    private Runnable opener(final Intent i) {
+        return new Runnable() {
+            @Override public void run() {
+                if (!Calls.start(HomeActivity.this, i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))) toast(R.string.cannot_open);
+            }
+        };
+    }
+
+    private View square(ImageView icon, String name, int color, Runnable r) {
+        LinearLayout t = ui.column();
+        t.setGravity(Gravity.CENTER);
+        t.setBackground(ui.button(color, 28));
+        t.setPadding(ui.dp(8), ui.dp(12), ui.dp(8), ui.dp(12));
+        t.addView(icon, ui.lpm(ui.dp(96), ui.dp(96), 0, 0, 0, 0, 10));
+        TextView n = ui.text(name, 25, Ui.WHITE, true);
+        n.setGravity(Gravity.CENTER);
+        n.setMaxLines(2);
+        n.setEllipsize(TextUtils.TruncateAt.END);
+        // The longest word has to fit on a line; a two-word name may wrap.
+        String longest = "";
+        for (String w : name.split(" ")) if (w.length() > longest.length()) longest = w;
+        ui.fit(n, longest, getResources().getDisplayMetrics().widthPixels / 2 - ui.dp(36));
+        t.addView(n);
+        Ui.tap(t, r);
         return t;
     }
 

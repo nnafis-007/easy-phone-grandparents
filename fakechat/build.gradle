@@ -1,0 +1,15 @@
+// A blank stand-in used only on the test emulator, where the real WhatsApp can't sign in.
+// It answers to the same package name so CallHelper can be tested. Never install or publish it.
+plugins { id 'com.android.application' }
+android {
+    namespace 'io.github.nnafis007.fakechat'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.whatsapp'
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName 'test'
+    }
+    lint { checkReleaseBuilds false }
+}

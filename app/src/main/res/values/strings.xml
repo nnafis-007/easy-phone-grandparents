@@ -63,7 +63,6 @@
     <string name="lang_auto">Same as phone</string>
     <string name="help_person">Help button calls</string>
     <string name="nobody">Nobody</string>
-    <string name="all_apps">Open other apps</string>
     <string name="android_settings">Android settings</string>
     <string name="name">Name</string>
     <string name="phone_number">Phone number</string>
@@ -75,8 +74,6 @@
     <string name="from_contacts">Fill from contacts</string>
     <string name="need_name">Enter a name</string>
     <string name="need_way">Add at least one way to call</string>
-    <string name="wa_missing_t">WhatsApp contact not found</string>
-    <string name="wa_missing">Save this number in the phone\'s contacts, then open WhatsApp and start a new chat so it refreshes. Until then, tapping this person opens their chat instead of calling.</string>
     <string name="ms_bad">That Messenger link was not recognised</string>
     <string name="link">YouTube link</string>
     <string name="title">Title</string>
@@ -89,4 +86,19 @@
     <string name="big_screen">Big screen</string>
     <string name="video_blocked">This video can\'t play here</string>
     <string name="open_youtube">Open in YouTube</string>
+    <string name="camera">Camera</string>
+    <string name="phone_settings">Phone settings</string>
+    <string name="apps">All apps</string>
+    <string name="choose_app">Choose an app</string>
+    <string name="squares">Lower squares on the call page</string>
+    <string name="square_left">Left square</string>
+    <string name="square_right">Right square</string>
+    <string name="other_app">Another app…</string>
+    <string name="set_helper">One-tap WhatsApp calls</string>
+    <string name="helper_name">Easy Phone: WhatsApp calls</string>
+    <string name="helper_description">Presses the call button in WhatsApp after someone taps Call or Video call in Easy Phone. It works only inside WhatsApp, only for a few seconds after that tap, and sends nothing anywhere.</string>
+    <string name="helper_steps">WhatsApp no longer lets other apps start a call. With this on, Easy Phone opens the chat and presses the call button for them. It works only inside WhatsApp, and only just after Call or Video call is tapped.\n\n1. Tap Open, find Easy Phone: WhatsApp calls (it may be under Downloaded or Installed apps) and turn it on.\n\n2. If Android says it is a restricted setting, come back here and tap If blocked. Then tap the three dots at the top, choose Allow restricted settings, and repeat step 1.</string>
+    <string name="helper_open">Open</string>
+    <string name="helper_blocked">If blocked</string>
+    <string name="call_report">Last WhatsApp call</string>
 </resources>

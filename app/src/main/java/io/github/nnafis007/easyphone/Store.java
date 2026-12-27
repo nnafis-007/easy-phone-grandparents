@@ -158,6 +158,16 @@ final class Store {
     long helpId() { return prefs.getLong("help", 0); }
     void setHelpId(long id) { prefs.edit().putLong("help", id).apply(); }
 
+    /** What sits in the two lower squares of the call page: "camera", "settings" or an app's component name. */
+    String slot(int n) { return prefs.getString("slot" + n, n == 0 ? "camera" : "settings"); }
+    void setSlot(int n, String what) { prefs.edit().putString("slot" + n, what).apply(); }
+
+    boolean messengerShown() { return (slot(0) + " " + slot(1)).contains(Calls.MESSENGER + "/"); }
+
+    /** What happened at the last WhatsApp call, for finding out why one failed. */
+    String callReport() { return prefs.getString("callReport", ""); }
+    void setCallReport(String s) { prefs.edit().putString("callReport", s).apply(); }
+
     String pin() { return prefs.getString("pin", ""); }
     void setPin(String pin) { prefs.edit().putString("pin", pin).apply(); }
 
