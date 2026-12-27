@@ -1,0 +1,38 @@
+plugins { id 'com.android.application' }
+
+def keystorePath = System.getenv('KEYSTORE_FILE')
+
+android {
+    namespace 'io.github.nnafis007.easyphone'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'io.github.nnafis007.easyphone'
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+    signingConfigs {
+        if (keystorePath) {
+            family {
+                storeFile file(keystorePath)
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias 'easyphone'
+                keyPassword System.getenv('KEYSTORE_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig keystorePath ? signingConfigs.family : signingConfigs.debug
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+    lint { abortOnError false; checkReleaseBuilds false }
+}
+
+dependencies { testImplementation 'junit:junit:4.13.2' }
