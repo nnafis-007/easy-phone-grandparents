@@ -21,7 +21,12 @@ adb shell pm grant $PKG android.permission.CALL_PHONE
 adb shell pm grant $PKG android.permission.READ_CONTACTS
 adb shell appops set $PKG WRITE_SETTINGS allow
 adb logcat -c
-adb shell cmd package set-home-activity $PKG/.HomeActivity
+# A freshly booted emulator can refuse this for a few seconds.
+for try in 1 2 3 4 5 6; do
+  adb shell cmd package set-home-activity $PKG/.HomeActivity && break
+  [ "$try" = 6 ] && exit 1
+  sleep 10
+done
 home
 adb shell mkdir -p $DATA/shared_prefs $DATA/files
 if [ -s thumb.jpg ]; then adb push thumb.jpg $DATA/files/pic_101.jpg; fi
