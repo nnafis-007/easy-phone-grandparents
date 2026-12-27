@@ -360,7 +360,7 @@ public class HomeActivity extends BaseActivity {
             ImageView i = new ImageView(this);
             i.setScaleType(ImageView.ScaleType.CENTER_CROP);
             pic.addView(i, new FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH));
-            ui.load(store.picture(v.id), i);
+            ui.load(store.picture(v.id), i, true);
         }
         ImageView play = ui.icon(R.drawable.ic_play);
         play.setBackground(ui.box(0xD9C22A20, 24));
