@@ -189,10 +189,15 @@ final class Ui {
         return f;
     }
 
-    void load(final File file, final ImageView into) {
+    void load(File file, ImageView into) { load(file, into, false); }
+
+    /** @param trim cuts off the black bars YouTube adds to make its 480x360 thumbnails 4:3 */
+    void load(final File file, final ImageView into, final boolean trim) {
         new Thread(new Runnable() {
             @Override public void run() {
-                final Bitmap b = BitmapFactory.decodeFile(file.getPath());
+                Bitmap raw = BitmapFactory.decodeFile(file.getPath());
+                final Bitmap b = trim && raw != null && raw.getWidth() == 480 && raw.getHeight() == 360
+                        ? Bitmap.createBitmap(raw, 0, 45, 480, 270) : raw;
                 into.post(new Runnable() {
                     @Override public void run() { if (b != null) into.setImageBitmap(b); }
                 });
