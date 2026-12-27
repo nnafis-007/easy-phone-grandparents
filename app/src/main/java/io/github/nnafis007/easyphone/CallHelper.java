@@ -57,7 +57,22 @@ public class CallHelper extends AccessibilityService {
 
     @Override protected void onServiceConnected() {
         running = this;
+        readLive();
         if (wanted != CallButtons.NONE) begin();
+    }
+
+    /**
+     * Android keeps a copy of the screen for services and refreshes it only for some events, which
+     * would hide buttons that appear late. From Android 13 that copy can be switched off.
+     * (Reflection, because the project also compiles against older SDKs.)
+     */
+    private void readLive() {
+        if (Build.VERSION.SDK_INT < 33) return;
+        try {
+            AccessibilityService.class.getMethod("setCacheEnabled", boolean.class).invoke(this, false);
+        } catch (ReflectiveOperationException e) {
+            android.util.Log.w("CallHelper", "Screen copy still on", e);
+        }
     }
 
     @Override public void onDestroy() {

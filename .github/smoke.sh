@@ -45,7 +45,7 @@ wacall() {  # person, button, expected log line
   adb logcat -c
   tap "$2" 4   # reading the screen pauses the helper, so give it time to come back
   sleep 9
-  adb logcat -d -s FAKECHAT | tee /dev/stderr | grep -q "$3" || { echo "FAILED: $1 $2"; adb exec-out screencap -p > shots/failed.png; exit 1; }
+  adb logcat -d -s FAKECHAT | grep -q "$3" || { echo "FAILED: $1 $2"; adb logcat -d -s FAKECHAT CallHelper AndroidRuntime; sleep 8; adb shell cat $DATA/shared_prefs/easyphone.xml; adb exec-out screencap -p > shots/failed.png; exit 1; }
   if adb logcat -d -s FAKECHAT | grep -q WRONG; then echo "Pressed something else for $1"; exit 1; fi
   [ "$(adb logcat -d -s FAKECHAT | grep -c CALL)" = 1 ]
   echo "PASSED: $1 $2"
